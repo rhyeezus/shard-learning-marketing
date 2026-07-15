@@ -3,11 +3,10 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ChevronRight, ArrowRight, Award, Sparkles, Radio } from 'lucide-react';
+import { ChevronRight, Radio, ClipboardList, Activity } from 'lucide-react';
 import { Nav } from './Nav';
 import { WorldScene } from './WorldScene';
 import { useResponsiveVideo } from './useResponsiveVideo';
-import { Particles } from './Particles';
 import { TrustBar } from './TrustBar';
 import { HeroBubbleSequence } from './HeroBubbleSequence';
 import { PedagogyExplainer } from './PedagogyExplainer';
@@ -22,22 +21,25 @@ function Container({ children, className = '' }: { children: React.ReactNode; cl
 
 /* ── Shared content (identical across both worlds — only the theme changes). ── */
 
-const features = [
+// Section 3 — the product shown as three moves a teacher makes inside Shard.
+const STEPS = [
   {
-    title: 'Curriculum-aligned content',
-    desc: 'Interactive lessons mapped to the Australian Curriculum: Digital Technologies across data representation, algorithms, programming and more.',
-    codes: ['ACTDIK023', 'ACTDIP030'],
-    span: true, // hero tile of the bento
+    step: '01',
+    title: 'Plan',
+    Icon: ClipboardList,
+    copy: 'Build a lesson sequence from curriculum-aligned modules. Pick what your class needs and set the pace.',
   },
   {
-    title: 'Interactive learning tools',
-    desc: 'Whole-classroom discussions, collaborative activities and real-time shared exercises that keep every student engaged.',
-    codes: ['ACTDIP031'],
+    step: '02',
+    title: 'Teach',
+    Icon: Radio,
+    copy: 'Push a module live and run the class together. Every student moves through the activity in the same moment.',
   },
   {
-    title: 'Partner content',
-    desc: 'A growing library of specialist content: professional development for teachers and enrichment programs for gifted learners.',
-    codes: ['ACTDIK028'],
+    step: '03',
+    title: 'Observe',
+    Icon: Activity,
+    copy: 'Watch every student’s progress in real time and step in before anyone falls behind.',
   },
 ];
 
@@ -72,6 +74,20 @@ const team = [
     bio: 'Digital Technology school leader. Former Head of Education at Grok Academy. ATAR Examination writer for Computer Science.',
   },
 ];
+
+// ── Page rhythm: every section flows normally and alternates between two dark
+//    tones (C1/C2); one bold-orange accent is used throughout. ──
+const C1 = '#1A0D38'; // deep amethyst (hero tone)
+const C2 = '#1E0F30'; // ember-warm (section-2 tone)
+const ACCENT = '#F97316'; // bold brand orange — the single accent
+
+/** Thin orange divider along a section's top edge — the consistent seam between sections. */
+function SectionSeam() {
+  return (
+    <div className="absolute inset-x-0 top-0 h-0.5 pointer-events-none z-10"
+      style={{ background: `linear-gradient(90deg, transparent, ${ACCENT}dd, transparent)` }} />
+  );
+}
 
 function Eyebrow({ children, color }: { children: React.ReactNode; color: string }) {
   return (
@@ -119,6 +135,20 @@ export function WorldPage({ t }: { t: WorldTheme }) {
     };
   }, []);
 
+  // Paint the document base a deep dark so no region can ever flash the browser's
+  // default white body (globals sets `--background:#fff`). Any un-covered flow gap
+  // — e.g. across the hero→section-2 seam — then shows dark, not white.
+  useEffect(() => {
+    const prevBody = document.body.style.backgroundColor;
+    const prevHtml = document.documentElement.style.backgroundColor;
+    document.body.style.backgroundColor = t.footer;
+    document.documentElement.style.backgroundColor = t.footer;
+    return () => {
+      document.body.style.backgroundColor = prevBody;
+      document.documentElement.style.backgroundColor = prevHtml;
+    };
+  }, [t.footer]);
+
   useEffect(() => {
     const mediaBox = mediaBoxRef.current;
     const spacer = heroExitSpacerRef.current;
@@ -146,11 +176,16 @@ export function WorldPage({ t }: { t: WorldTheme }) {
       // height (A) — everything above the spacer, which is invariant to it.
       spacer.style.height = '0px';
       const A = contentCol.getBoundingClientRect().height;
-      const stickyHeight = wrapper.getBoundingClientRect().height;
       const lastBeatBottomPageY = lastBeat.getBoundingClientRect().bottom + window.scrollY;
 
-      // release scroll = C − stickyHeight; set C so it lands on the beat's exit.
-      const needed = lastBeatBottomPageY + stickyHeight - A;
+      // Reserve only a SHORT settle after the last beat — then section 2's cover
+      // panel (#pedagogy: z-10 with a -mt overlap) slides up OVER the still-pinned
+      // video. We used to reserve a full video-height so the video slid entirely
+      // away first, which left ~1 viewport of empty scroll (just the pinned video
+      // in a void) before section 2. A fraction-of-viewport settle removes that
+      // dead gap while still giving the last beat room to be read.
+      const settle = 0;
+      const needed = lastBeatBottomPageY + settle - A;
       spacer.style.height = `${Math.max(0, needed)}px`;
       ScrollTrigger.refresh();
     };
@@ -214,10 +249,10 @@ export function WorldPage({ t }: { t: WorldTheme }) {
         {/* NOTE: no `overflow-hidden` on this section — it would break the sticky
             video (any non-visible overflow on an ancestor disables position:sticky).
             Decorative layers are clipped individually instead. */}
-        <section id="hero" className="relative pt-[104px]" style={{ backgroundColor: t.heroBase }}>
-          {/* Ambient particles across the hero — embers (lava) / wisps (forest). */}
-          <Particles count={28} color={t.light} mode={t.particle} />
-
+        {/* -mb pulls section 2 up over the hero's exit tail to close the gap.
+            Putting the negative margin HERE (not on section 2) keeps section 2's
+            box clean so its sticky heading pins reliably. */}
+        <section id="hero" className="relative pt-[104px] mb-[-20vh]" style={{ backgroundColor: t.heroBase }}>
           <Container className="relative z-10">
             <div className="grid md:grid-cols-[1fr_1.2fr] gap-8 lg:gap-14 md:items-stretch">
               {/* ── LEFT · content & copy — scrolls past the sticky video ── */}
@@ -243,7 +278,7 @@ export function WorldPage({ t }: { t: WorldTheme }) {
                       The interactive platform for teaching Digital Technologies.
                     </h1>
                     <p className="font-medium mb-9" style={{ fontSize: 'clamp(1rem, 1.6vw, 1.25rem)', lineHeight: 1.45, color: t.heroTextStrong }}>
-                      Built by the people who wrote the curriculum — whole-class lessons you lead live, not solo screen time.
+                      Built by the people who wrote the curriculum. Whole-class lessons you lead live, not solo screen time.
                     </p>
                     <TrustBar t={t} />
                     <div className="flex gap-4 flex-wrap reveal">
@@ -310,15 +345,6 @@ export function WorldPage({ t }: { t: WorldTheme }) {
                     <source src={heroVideoSrc.replace(/\.mp4$/, '-alpha.mp4')} type='video/mp4; codecs="hvc1"' />
                     <source src={heroVideoSrc} type="video/mp4" />
                   </video>
-                  {/* Light-bloom over the media so the world glows from within the frame. */}
-                  <div
-                    className="absolute pointer-events-none world-glow"
-                    style={{
-                      left: '-10%', top: '30%', width: '70%', height: '50%',
-                      background: `radial-gradient(ellipse at 40% 50%, ${t.light}33, transparent 70%)`,
-                      filter: 'blur(40px)',
-                    }}
-                  />
                 </div>
                 </div>
               </div>
@@ -331,160 +357,98 @@ export function WorldPage({ t }: { t: WorldTheme }) {
         {/* Reveal panel — slides up OVER the hero as section 1 releases, like a new
             sheet dealt on top. Rounded top corners, a lifted drop-shadow, and a thin
             top highlight hairline sell the "new section arriving" moment. */}
+        {/* SECTION 2 stays in the hero's DARK family — a subtly distinct ember-warm
+            tone (#1E0F30 vs the hero's #1A0D38) so it reads as a new chapter without
+            a harsh seam. The rounded top + lifted shadow still sell the "new sheet"
+            arrival. The chapter feel comes from the sticky heading inside. */}
         <section
           id="pedagogy"
           data-cover-panel
-          className="relative z-10 -mt-[8vh] rounded-t-[2.5rem] pt-[clamp(3rem,7vw,9rem)] pb-[clamp(3rem,7vw,9rem)] scroll-mt-20"
-          style={{
-            background: t.pageBackground,
-            boxShadow: `0 -32px 64px -24px rgba(0,0,0,0.55)`,
-          }}
+          className="relative z-10 pb-[clamp(5.5rem,9vw,9.5rem)] scroll-mt-20"
+          style={{ background: '#1E0F30' }}
         >
-          {/* Top highlight edge — a thin catch-light along the panel's leading edge. */}
-          <div className="absolute inset-x-0 top-0 h-px pointer-events-none rounded-t-[2.5rem]"
-            style={{ background: `linear-gradient(90deg, transparent, ${t.light}66, transparent)` }} />
           <Container>
             <PedagogyExplainer t={t} />
           </Container>
         </section>
 
         {/* ══ 2 · THE PLATFORM — feature showcase ══ */}
-        <section id="platform" className="relative py-[clamp(3rem,7vw,9rem)]">
+        <section id="platform" className="relative py-[clamp(5.5rem,9vw,9.5rem)]" style={{ background: C1 }}>
+          <SectionSeam />
           <Container>
-            <div className="rounded-2xl p-8 mb-5" style={{ background: 'rgba(10,5,28,0.60)' }}>
-              <Eyebrow color={t.eyebrow}>The platform</Eyebrow>
-              <h2 className="font-bold tracking-tight leading-[1.08] mb-5 reveal" style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)', color: t.text.heading }}>
-                Everything teachers need, in one forge.
-              </h2>
-              <p className="leading-relaxed reveal" style={{ fontSize: 'clamp(1rem, 1.5vw, 1.125rem)', color: t.text.body }}>
-                Built around the realities of Australian classrooms. Not a content library, not a quiz engine. A complete teaching platform.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {features.map((f) => (
-                <div key={f.title}
-                  className={`reveal world-card world-card-soft group relative overflow-hidden rounded-3xl p-8 ${f.span ? 'md:col-span-2 md:row-span-1' : ''}`}
-                  style={softCardStyle}>
-                  <div className="relative flex items-center gap-2 mb-4">
-                    <Sparkles className="size-5" style={{ color: t.light }} />
-                  </div>
-                  <h3 className="relative font-bold mb-2" style={{ fontSize: 'clamp(1rem, 1.6vw, 1.25rem)', color: softHeading }}>{f.title}</h3>
-                  <p className="relative text-sm leading-relaxed max-w-md mb-4" style={{ color: softText }}>{f.desc}</p>
-                  <div className="relative flex flex-wrap gap-2">
-                    {f.codes.map((c) => <Chip key={c} code={c} />)}
-                  </div>
-                </div>
-              ))}
-              <div className="reveal world-card world-card-soft group relative overflow-hidden rounded-3xl p-8 md:col-span-2" style={softCardStyle}>
-                <div className="relative flex flex-col md:flex-row gap-8 md:items-center">
-                  {/* Left — copy */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-4"><Radio className="size-5" style={{ color: t.light }} /></div>
-                    <h3 className="font-bold mb-2" style={{ fontSize: 'clamp(1rem, 1.6vw, 1.25rem)', color: softHeading }}>Teacher dashboards</h3>
-                    <p className="text-sm leading-relaxed mb-5" style={{ color: softText }}>
-                      See every student&apos;s progress the moment it happens. Push a module live, monitor
-                      completion in real time, and intervene before anyone falls behind.
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {['Live class view', 'Module control', 'Completion tracking'].map((label) => (
-                        <span key={label} className="text-xs font-medium px-3 py-1 rounded-full border"
-                          style={{ borderColor: `${t.light}40`, color: t.lightCore, backgroundColor: `${t.light}12` }}>
-                          {label}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  {/* Right — mini class snapshot */}
-                  <div className="shrink-0 rounded-2xl p-5 w-full md:w-56"
-                    style={{ backgroundColor: `${t.light}10`, border: `1px solid ${t.light}20` }}>
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs font-semibold" style={{ color: softHeading }}>Period 3 · Live</span>
-                      <span className="flex items-center gap-1 text-xs" style={{ color: t.lightCore }}>
-                        <span className="inline-block w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: t.lightCore }} />
-                        24 students
-                      </span>
-                    </div>
-                    {/* Student status grid */}
-                    <div className="grid grid-cols-6 gap-1.5 mb-4">
-                      {Array.from({ length: 24 }).map((_, i) => (
-                        <div key={i} className="w-5 h-5 rounded-md"
-                          style={{
-                            backgroundColor: i < 19
-                              ? `${t.lightCore}cc`
-                              : i < 22
-                              ? `${t.accent}99`
-                              : `${t.light}30`,
-                          }} />
-                      ))}
-                    </div>
-                    <div className="flex items-center justify-between text-xs" style={{ color: softText }}>
-                      <span>19 on track</span>
-                      <span style={{ color: t.accent }}>3 need help</span>
-                    </div>
-                  </div>
-                </div>
+            {/* Header — hero-style split: heading left, looping video right.
+                Duplicates the hero video for now (swap in the platform clip later).
+                The transparent alpha video composites onto the section colour. */}
+            <div className="grid md:grid-cols-2 gap-8 lg:gap-14 items-center mb-[clamp(3rem,6vw,4.5rem)]">
+              <div>
+                <Eyebrow color={ACCENT}>The platform</Eyebrow>
+                <h2 className="font-bold tracking-tight leading-[1.08] mb-5 reveal" style={{ fontSize: 'clamp(1.9rem, 3.5vw, 2.75rem)', color: t.text.heading }}>
+                  Everything teachers need, in one forge.
+                </h2>
+                <p className="leading-relaxed reveal" style={{ fontSize: 'clamp(1.05rem, 1.6vw, 1.2rem)', color: t.text.body }}>
+                  Built around the realities of Australian classrooms. Not a content library, not a quiz engine. A complete teaching platform.
+                </p>
+              </div>
+              <div className="relative w-full overflow-hidden rounded-3xl" style={{ aspectRatio: '4 / 3', backgroundColor: C1 }}>
+                <video key="platform-1" aria-hidden className="absolute inset-0 w-full h-full object-cover pointer-events-none" autoPlay loop muted playsInline>
+                  <source src="/video/platform-1.webm" type="video/webm" />
+                  <source src="/video/platform-1-alpha.mp4" type='video/mp4; codecs="hvc1"' />
+                  <source src="/video/platform-1.mp4" type="video/mp4" />
+                </video>
               </div>
             </div>
-            {/* Product shot — framed centerpiece */}
-            <div className="reveal mt-8 mx-auto max-w-2xl rounded-2xl p-3 sm:p-4"
-              style={{
-                border: '1px solid transparent',
-                backgroundImage: `linear-gradient(${t.authorityCard}, ${t.authorityCard}), linear-gradient(135deg, ${t.softCard.edgeFrom}, ${t.softCard.edgeTo})`,
-                backgroundOrigin: 'border-box',
-                backgroundClip: 'padding-box, border-box',
-              }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/assets/productimg1.png" alt="The Shard teacher dashboard — plan, teach and observe in one place" className="w-full" />
+            {/* Plan → Teach → Observe — the product as the three moves a teacher makes. */}
+            <div className="grid md:grid-cols-3 gap-5 lg:gap-6">
+              {STEPS.map(({ step, title, Icon, copy }) => (
+                <div key={title} className="reveal world-card world-card-soft relative overflow-hidden rounded-3xl p-8" style={softCardStyle}>
+                  <div className="relative flex items-center gap-3 mb-4">
+                    <span className="flex items-center justify-center rounded-full"
+                      style={{ width: '2.75rem', height: '2.75rem', backgroundColor: `${ACCENT}1f`, border: `1.5px solid ${ACCENT}` }}>
+                      <Icon className="size-5" style={{ color: ACCENT }} strokeWidth={2} />
+                    </span>
+                    <span className="font-mono text-xs font-semibold tracking-[0.2em]" style={{ color: ACCENT }}>{step}</span>
+                  </div>
+                  <h3 className="relative font-bold mb-1.5" style={{ fontSize: 'clamp(1.15rem, 1.7vw, 1.4rem)', color: softHeading }}>{title}</h3>
+                  <p className="relative text-sm leading-relaxed" style={{ color: softText }}>{copy}</p>
+                </div>
+              ))}
             </div>
           </Container>
         </section>
 
-        <div className="glow-seam" style={{ '--seam-color': 'rgba(80,40,160,0.45)' } as React.CSSProperties} />
-
-        {/* ══ 3 · CURRICULUM AUTHORITY — the single trust beat ══ */}
-        <section id="technologies" className="relative py-[clamp(3rem,7vw,9rem)]">
+        {/* ══ 4 · THE CURRICULUM — the scope & sequence a teacher gets to teach (moved out
+              of Authority; it's product/content, not proof-of-people). ══ */}
+        <section id="curriculum" className="relative py-[clamp(5.5rem,9vw,9.5rem)]" style={{ background: C2 }}>
+          <SectionSeam />
           <Container>
-            {/* Intro — bold centered typography */}
-            <div className="text-center mb-[clamp(2rem,4vw,3rem)]">
-              <Eyebrow color={t.eyebrowCta}>Curriculum authority</Eyebrow>
-              <h2 className="font-bold tracking-tight leading-[1.08] mb-5 reveal" style={{ fontSize: 'clamp(2rem, 4.5vw, 3.25rem)', color: t.text.heading }}>
-                The complete curriculum.<br />
-                <span style={{ color: t.lightCore }}>Built from the source.</span>
-              </h2>
-              <p className="leading-relaxed mx-auto max-w-3xl reveal" style={{ fontSize: 'clamp(1.05rem, 1.6vw, 1.25rem)', color: t.text.body }}>
-                Not adapted from overseas materials or mapped after the fact. Every content description,
-                every strand, every proficiency level authored by the same team who wrote the national standard.
-              </p>
-            </div>
-            {/* Authority bar — centered */}
-            <div className="flex items-center gap-4 rounded-xl px-6 py-5 mb-[clamp(2.5rem,5vw,4rem)] max-w-2xl mx-auto reveal"
-              style={{
-                border: '1.5px solid transparent',
-                backgroundImage: `linear-gradient(${t.authorityCard}, ${t.authorityCard}), linear-gradient(135deg, rgba(180,130,255,0.70), rgba(80,30,160,0.85))`,
-                backgroundOrigin: 'padding-box, border-box',
-                backgroundClip: 'padding-box, border-box',
-              }}>
-              <span className="flex h-11 w-11 items-center justify-center rounded-full shrink-0" style={{ backgroundColor: t.accent }}>
-                <Award className="size-5" style={{ color: '#fff' }} />
-              </span>
+            {/* Header — hero-style split: heading left, looping video right (matches
+                Platform). Video wired to /video/curriculum-1.* — drop the transcoded
+                clip in later; the box shows the section colour (C2) until then.
+                The transparent alpha video composites onto the section colour. */}
+            <div className="grid md:grid-cols-2 gap-8 lg:gap-14 items-center mb-[clamp(3rem,6vw,4.5rem)]">
               <div>
-                <p className="font-semibold leading-snug" style={{ fontSize: 'clamp(0.95rem, 1.4vw, 1.1rem)', color: t.text.heading }}>
-                  Built by the author of the Australian Curriculum: Digital Technologies
-                </p>
-                <p className="text-sm mt-0.5" style={{ color: t.text.muted }}>
-                  2016 ACCE/ACS ICT Educator of the Year · Former Chief Education Officer, Grok Academy
+                <Eyebrow color={ACCENT}>The curriculum</Eyebrow>
+                <h2 className="font-bold tracking-tight leading-[1.08] mb-5 reveal" style={{ fontSize: 'clamp(1.9rem, 3.5vw, 2.75rem)', color: t.text.heading }}>
+                  The complete curriculum,{' '}
+                  <span style={{ color: ACCENT }}>Year 7–8.</span>
+                </h2>
+                <p className="leading-relaxed reveal" style={{ fontSize: 'clamp(1.05rem, 1.6vw, 1.2rem)', color: t.text.body }}>
+                  Mapped to the Australian Curriculum: Digital Technologies. Every strand and content
+                  description, the full scope and sequence, ready to teach.
                 </p>
               </div>
+              <div className="relative w-full overflow-hidden rounded-3xl" style={{ aspectRatio: '4 / 3', backgroundColor: C2 }}>
+                <video key="curriculum-1" aria-hidden className="absolute inset-0 w-full h-full object-cover pointer-events-none" autoPlay loop muted playsInline>
+                  <source src="/video/curriculum-1.webm" type="video/webm" />
+                  <source src="/video/curriculum-1-alpha.mp4" type='video/mp4; codecs="hvc1"' />
+                  <source src="/video/curriculum-1.mp4" type="video/mp4" />
+                </video>
+              </div>
             </div>
-
-            {/* Year 7 & 8 scope & sequence */}
-            <h3 className="text-sm font-semibold tracking-[0.18em] uppercase mb-6 text-center reveal" style={{ color: t.text.faint }}>
-              Year 7 &amp; 8 scope &amp; sequence
-            </h3>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {curriculum.map((m) => (
                 <div key={m.title} className="reveal world-card world-card-soft relative rounded-2xl p-6 overflow-hidden" style={softCardStyle}>
-                  <span className="inline-block text-[11px] font-semibold tracking-wide uppercase mb-2" style={{ color: t.lightCore }}>{m.year}</span>
+                  <span className="inline-block text-[11px] font-semibold tracking-wide uppercase mb-2" style={{ color: ACCENT }}>{m.year}</span>
                   <h4 className="font-bold mb-1.5" style={{ fontSize: 'clamp(0.9rem, 1.4vw, 1.125rem)', color: softHeading }}>{m.title}</h4>
                   <p className="text-sm leading-relaxed mb-3" style={{ color: softText }}>{m.desc}</p>
                   <Chip code={m.code} />
@@ -494,105 +458,65 @@ export function WorldPage({ t }: { t: WorldTheme }) {
           </Container>
         </section>
 
-        <div className="glow-seam" style={{ '--seam-color': 'rgba(80,40,160,0.45)' } as React.CSSProperties} />
-
-        {/* ══ 4 · FOUNDING TEAM ══ */}
-        <section id="team" className="relative py-[clamp(3.5rem,8vw,10rem)]">
+        {/* ══ 5 · AUTHORITY — the people who wrote the curriculum. The curriculum scope
+              itself now lives in its own section above; here it's purely the authors. ══ */}
+        <section id="technologies" className="relative py-[clamp(5.5rem,9vw,9.5rem)]" style={{ background: C1 }}>
+          <SectionSeam />
           <Container>
-            <div className="rounded-2xl p-8 mb-6" style={{ background: 'rgba(10,5,28,0.60)' }}>
-              <Eyebrow color={t.eyebrow}>The founding team</Eyebrow>
-              <h2 className="font-bold tracking-tight leading-[1.08] mb-[clamp(1rem,2vw,1.5rem)] reveal" style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)', color: t.text.heading }}>
-                The people who wrote the curriculum, building the tool to teach it.
+            {/* The claim */}
+            <div className="text-center max-w-3xl mx-auto mb-[clamp(2.5rem,5vw,3.5rem)]">
+              <Eyebrow color={ACCENT}>Curriculum authority</Eyebrow>
+              <h2 className="font-bold tracking-tight leading-[1.08] mb-5 reveal" style={{ fontSize: 'clamp(1.9rem, 3.5vw, 2.75rem)', color: t.text.heading }}>
+                Built by the people who wrote{' '}
+                <span style={{ color: ACCENT }}>the curriculum.</span>
               </h2>
-              <p className="leading-relaxed reveal" style={{ fontSize: 'clamp(1rem, 1.5vw, 1.125rem)', color: t.text.body }}>
-                Not a typical EdTech founding team. Shard is built by the authors and leaders behind
-                Australia&apos;s national Digital Technologies curriculum.
+              <p className="leading-relaxed reveal" style={{ fontSize: 'clamp(1.05rem, 1.6vw, 1.2rem)', color: t.text.body }}>
+                Not adapted from overseas materials or mapped after the fact. Shard is built by the authors and
+                leaders behind Australia&apos;s national Digital Technologies curriculum. Every strand, every
+                content description, from the source.
               </p>
             </div>
-            <div className="grid sm:grid-cols-2 gap-6">
-              {/* Bruce Fuda — lead author, kept in the dark authority styling */}
-              <div className="reveal world-card relative overflow-hidden flex flex-col rounded-2xl p-6" style={{ background: t.authorityCard, border: `1.5px solid ${t.authorityCardBorder}` }}>
-                {/* Row 1 — identity */}
-                <div className="flex items-center gap-4 mb-4">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/teachers/bruce-fuda.webp" alt="Bruce Fuda" className="w-16 h-16 rounded-full shrink-0 object-cover" />
-                  <div className="min-w-0">
-                    <h3 className="font-semibold leading-tight mb-1.5" style={{ fontSize: 'clamp(1rem, 1.4vw, 1.2rem)', color: t.text.heading }}>Bruce Fuda</h3>
-                    <span className="inline-flex text-xs font-semibold px-2.5 py-0.5 rounded-full"
-                      style={{ backgroundColor: `${t.accent}26`, color: t.lightCore }}>Chief Operations Officer</span>
-                  </div>
-                </div>
-                {/* Row 2 — supporting */}
-                <p className="text-sm leading-relaxed mb-4" style={{ color: t.text.muted }}>
-                  Author of the Australian Curriculum: Digital Technologies. Former Chief Education Officer at Grok Academy.
-                </p>
-                {/* Award — anchored to the bottom */}
-                <div className="mt-auto flex items-center gap-2.5 rounded-lg px-3 py-2.5 w-fit"
-                  style={{ backgroundColor: `${t.cta}26`, border: `1px solid ${t.cta}40` }}>
-                  <span className="flex w-8 h-8 rounded-full items-center justify-center shrink-0" style={{ backgroundColor: t.cta }}>
-                    <Award className="size-4" style={{ color: '#fff' }} />
-                  </span>
-                  <div>
-                    <p className="text-xs font-semibold leading-tight" style={{ color: t.lightCore }}>2016 ACCE/ACS Award</p>
-                    <p className="text-[11px] leading-tight" style={{ color: t.text.muted }}>ICT Educator of the Year</p>
-                  </div>
-                </div>
-              </div>
-              {/* Partnership card — emphasised: keeps the gradient outline the profiles drop */}
-              <div className="reveal world-card world-card-soft relative overflow-hidden rounded-2xl p-6 flex flex-col" style={softCardStyle}>
-                {/* Row 1 — identity */}
-                <div className="flex items-center gap-4 mb-4">
-                  <span className="flex w-16 h-16 rounded-full shrink-0 items-center justify-center" style={{ backgroundColor: `${t.accent}26` }}>
-                    <Sparkles className="size-7" style={{ color: t.lightCore }} />
-                  </span>
-                  <div className="min-w-0">
-                    <span className="inline-flex text-[11px] font-semibold tracking-[0.18em] uppercase px-2.5 py-0.5 rounded-full mb-1.5"
-                      style={{ backgroundColor: `${t.accent}26`, color: t.lightCore }}>In partnership with</span>
-                    <h3 className="font-bold leading-tight" style={{ fontSize: 'clamp(1.05rem, 1.5vw, 1.25rem)', color: softHeading }}>Growing Up Greatness</h3>
-                  </div>
-                </div>
-                {/* Row 2 — supporting */}
-                <p className="text-sm leading-relaxed mb-4" style={{ color: softText }}>
-                  Works with schools, educators and leaders to implement high-quality pedagogy for diverse
-                  classrooms — through consultancy, coaching, and teacher professional learning.
-                </p>
-                <a href="https://growingupgreatness.com" className="mt-auto inline-flex items-center gap-1.5 text-sm font-semibold transition-colors hover:underline" style={{ color: t.accent }}>
-                  growingupgreatness.com <ArrowRight className="size-3.5" />
-                </a>
-              </div>
-              {team.filter((m) => m.name !== 'Bruce Fuda').map((m) => (
-                <div key={m.name} className="reveal world-card world-card-soft relative overflow-hidden rounded-2xl p-6" style={{ ...softCardStyle, border: 'none' }}>
-                  {/* Row 1 — identity */}
+            {/* The founders — three people, one consistent card. Bruce's award lives in
+                his bio so every card shares the same photo · name · role · cred · bio shape. */}
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {team.map((m) => (
+                <div key={m.name} className="reveal world-card world-card-soft relative overflow-hidden rounded-2xl p-6" style={softCardStyle}>
                   <div className="flex items-center gap-4 mb-4">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={m.photo} alt={m.name} className="w-16 h-16 rounded-full shrink-0 object-cover" />
                     <div className="min-w-0">
                       <h3 className="font-semibold leading-tight mb-1.5" style={{ fontSize: 'clamp(1rem, 1.4vw, 1.2rem)', color: softHeading }}>{m.name}</h3>
                       <span className="inline-flex text-xs font-semibold px-2.5 py-0.5 rounded-full mb-1.5"
-                        style={{ backgroundColor: `${t.accent}26`, color: t.lightCore }}>{m.role}</span>
-                      <p className="text-xs font-medium leading-snug" style={{ color: t.light }}>{m.cred}</p>
+                        style={{ backgroundColor: `${ACCENT}26`, color: ACCENT }}>{m.role}</span>
+                      <p className="text-xs font-medium leading-snug" style={{ color: ACCENT }}>{m.cred}</p>
                     </div>
                   </div>
-                  {/* Row 2 — supporting */}
                   <p className="text-sm leading-relaxed" style={{ color: softText }}>{m.bio}</p>
                 </div>
               ))}
             </div>
+
+            {/* In partnership with — subheading-weight mention, clearly not one of the authors */}
+            <p className="reveal mt-10 text-center font-medium leading-relaxed max-w-2xl mx-auto"
+              style={{ fontSize: 'clamp(1.05rem, 1.5vw, 1.25rem)', color: t.text.body }}>
+              In partnership with{' '}
+              <a href="https://growingupgreatness.com" className="font-semibold hover:underline" style={{ color: ACCENT }}>Growing Up Greatness</a>
+              , providing high-quality pedagogy for diverse classrooms.
+            </p>
           </Container>
         </section>
 
-        <div className="glow-seam" style={{ '--seam-color': 'rgba(80,40,160,0.45)' } as React.CSSProperties} />
-
         {/* ══ 5 · MISSION ══ */}
-        <section id="mission" className="relative py-[clamp(5rem,11vw,13rem)]">
+        <section id="mission" className="relative py-[clamp(5.5rem,9vw,9.5rem)]" style={{ background: C2 }}>
+          <SectionSeam />
           <Container>
             <div className="max-w-4xl mx-auto text-center">
-              <Eyebrow color={t.eyebrowCta}>Mission</Eyebrow>
-              <h2 className="font-bold tracking-tight leading-[1.08] mb-7 reveal" style={{ fontSize: 'clamp(2.25rem, 5vw, 3.75rem)', color: t.text.heading }}>
+              <Eyebrow color={ACCENT}>Mission</Eyebrow>
+              <h2 className="font-bold tracking-tight leading-[1.08] mb-5 reveal" style={{ fontSize: 'clamp(1.9rem, 3.5vw, 2.75rem)', color: t.text.heading }}>
                 Quality education should be{' '}
-                <span style={{ color: t.lightCore }}>accessible</span>,{' '}
-                <span style={{ color: t.lightCore }}>interactive</span>, and{' '}
-                <span style={{ color: t.lightCore }}>curriculum-aligned</span>.
+                <span style={{ color: ACCENT }}>accessible</span>,{' '}
+                <span style={{ color: ACCENT }}>interactive</span>, and{' '}
+                <span style={{ color: ACCENT }}>curriculum-aligned</span>.
               </h2>
               <p className="leading-relaxed mx-auto max-w-2xl reveal" style={{ fontSize: 'clamp(1.125rem, 1.7vw, 1.35rem)', color: t.text.body }}>
                 Shard Learning empowers teachers with tools to deliver engaging digital literacy education
@@ -602,17 +526,18 @@ export function WorldPage({ t }: { t: WorldTheme }) {
           </Container>
         </section>
 
-        <div className="glow-seam" style={{ '--seam-color': 'rgba(80,40,160,0.45)' } as React.CSSProperties} />
-
         {/* ══ 6 · CONTACT ══ */}
-        <section id="schools" className="relative py-[clamp(3rem,7vw,9rem)] scroll-mt-20">
+        <section id="schools" className="relative py-[clamp(5.5rem,9vw,9.5rem)] scroll-mt-20" style={{ background: C1 }}>
+          <SectionSeam />
           <Container>
-            <Eyebrow color={t.eyebrowCta}>For schools</Eyebrow>
-            <h2 className="font-bold tracking-tight mb-3 reveal" style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)', color: t.text.heading }}>Get in touch.</h2>
-            <p className="leading-relaxed mb-10 reveal" style={{ fontSize: 'clamp(1rem, 1.5vw, 1.125rem)', color: t.text.body }}>
-              Join the pilot and help shape what great learning looks like.
-            </p>
-            <div className="max-w-2xl">
+            <div className="text-center max-w-3xl mx-auto mb-[clamp(2.5rem,5vw,3.5rem)]">
+              <Eyebrow color={ACCENT}>For schools</Eyebrow>
+              <h2 className="font-bold tracking-tight mb-5 reveal" style={{ fontSize: 'clamp(1.9rem, 3.5vw, 2.75rem)', color: t.text.heading }}>Get in touch.</h2>
+              <p className="leading-relaxed reveal" style={{ fontSize: 'clamp(1.05rem, 1.6vw, 1.2rem)', color: t.text.body }}>
+                Join the pilot and help shape what great learning looks like.
+              </p>
+            </div>
+            <div className="max-w-2xl mx-auto">
               <form className="space-y-5 reveal">
                 <div className="grid sm:grid-cols-2 gap-5">
                   <Field label="Name" id="w-name" placeholder="Your name" t={t} />
@@ -635,17 +560,28 @@ export function WorldPage({ t }: { t: WorldTheme }) {
       </WorldScene>
 
       {/* ══ FOOTER ══ */}
-      <footer className="text-white/45 py-10 border-t border-white/10" style={{ backgroundColor: t.footer }}>
-        <Container className="flex flex-col sm:flex-row justify-between items-center gap-4 text-sm">
+      {/* Mirrors the nav's frosted-glass treatment: same dark-purple glass tint +
+          blur and the logo-in-rounded-box lockup with the wordmark, so the page
+          bookends consistently. */}
+      <footer
+        className="py-10 backdrop-blur-md"
+        style={{ backgroundColor: "rgba(20,10,42,0.32)" }}
+      >
+        <Container className="flex flex-col sm:flex-row justify-between items-center gap-6">
+          {/* Logo lockup — matches the nav */}
           <div className="flex items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.svg" alt="Shard Learning" width={18} height={18} />
-            <span>© 2026 Shard Learning Pty Ltd. All rights reserved.</span>
+            <div className="bg-white/15 rounded-lg p-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.svg" alt="Shard Learning" width={22} height={22} />
+            </div>
+            <span className="font-semibold text-lg text-white">Shard Learning</span>
           </div>
-          <div className="flex gap-6">
+          {/* Links + copyright */}
+          <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 text-sm">
             {['Privacy Policy', 'Terms of Use'].map((i) => (
-              <a key={i} href="#" className="footer-link hover:text-white transition-colors">{i}</a>
+              <a key={i} href="#" className="text-white/60 hover:text-white transition-colors">{i}</a>
             ))}
+            <span className="text-white/40">© 2026 Shard Learning Pty Ltd. All rights reserved.</span>
           </div>
         </Container>
       </footer>

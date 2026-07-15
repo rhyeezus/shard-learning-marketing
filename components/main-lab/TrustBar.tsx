@@ -16,7 +16,7 @@ export function TrustBar({ t }: { t: WorldTheme }) {
     >
       <ShieldCheck className="size-3.5 shrink-0" style={{ color: t.lightCore }} />
       <span className="text-xs font-medium" style={{ color: t.heroTextStrong }}>
-        Safe anonymous student access — no student data required
+        Safe anonymous student access, no student data required
       </span>
     </div>
   );

@@ -10,8 +10,8 @@ interface NavProps {
 
 const navLinks = [
   { label: "Platform", href: "#platform" },
-  { label: "Curriculum", href: "#technologies" },
-  { label: "Team", href: "#team" },
+  { label: "Curriculum", href: "#curriculum" },
+  { label: "Team", href: "#technologies" },
   { label: "Mission", href: "#mission" },
   { label: "For Schools", href: "#schools" },
 ];
@@ -52,10 +52,10 @@ export function Nav({ theme = "light" }: NavProps) {
 
   return (
     <nav
-      className={`nav-entrance z-50 h-16 transition-[background-color,backdrop-filter,border-color] duration-300 ${
+      className={`nav-entrance z-50 h-16 transition-[background-color,backdrop-filter,border-color,box-shadow] duration-300 ${
         isNarrative
           ? scrolled
-            ? `fixed top-0 inset-x-0 backdrop-blur-md border-b ${isForestLight ? "border-black/5" : "border-white/10"}`
+            ? `fixed top-0 inset-x-0 backdrop-blur-md ${isAmethyst ? "" : `border-b ${isForestLight ? "border-black/5" : "border-white/10"}`}`
             : "fixed top-0 inset-x-0"
           : isDark
           ? "sticky top-0 bg-[#141312]/90 border-b border-white/10 backdrop-blur-md"
@@ -63,7 +63,13 @@ export function Nav({ theme = "light" }: NavProps) {
       }`}
       style={
         isNarrative
-          ? { backgroundColor: scrolled ? narrativeBg : "transparent" }
+          ? {
+              backgroundColor: scrolled ? narrativeBg : "transparent",
+              // Slight drop shadow lifts the glass bar off the dark canvas once
+              // scrolled — kept off over the hero so the bar stays invisible
+              // there (lava/amethyst only). Transitions in with the glass.
+              ...(isAmethyst && scrolled ? { boxShadow: "0 4px 20px rgba(0,0,0,0.35)" } : {}),
+            }
           : undefined
       }
     >
@@ -72,10 +78,10 @@ export function Nav({ theme = "light" }: NavProps) {
         <Link href="/" className="flex items-center gap-2 shrink-0">
           <div className={isDark || (isForestLight && !scrolled) ? "bg-white/15 rounded-lg p-1" : ""}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo.svg" alt="Shard Learning" width={22} height={22} />
+            <img src="/logo.svg" alt="Shard Learning" width={26} height={26} />
           </div>
           <span
-            className={`font-semibold text-base transition-colors ${
+            className={`font-semibold text-lg transition-colors ${
               isForestLight ? "" : isDark ? "text-white" : "text-gray-900"
             }`}
             style={isForestLight ? { color: onLightText } : undefined}
@@ -104,7 +110,7 @@ export function Nav({ theme = "light" }: NavProps) {
         )}
 
         {/* CTAs */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           {!isNarrative && (
             <Button
               size="sm"
@@ -115,15 +121,16 @@ export function Nav({ theme = "light" }: NavProps) {
           )}
           <Button
             size="sm"
-            className={`hidden sm:inline-flex h-9 px-5 text-sm font-semibold text-white rounded-lg shadow-lg transition-colors hover:brightness-110 ${
-              isNarrative ? "" : "bg-brand-purple hover:bg-brand-purple-dark"
-            }`}
-            // Narrative CTA matches the world's CTA colour: lava = orange, forest = rose.
+            className={`hidden sm:inline-flex h-10 px-6 text-[15px] font-semibold rounded-lg transition-colors hover:brightness-110 ${
+              isAmethyst ? "nav-cta-ring " : "text-white shadow-lg "
+            }${isNarrative ? "" : "bg-brand-purple hover:bg-brand-purple-dark"}`}
+            // Narrative CTA matches the world's CTA colour: lava = orange ghost with
+            // an animated gradient stroke; forest = solid rose.
             style={
               isForest || isForestLight
                 ? { backgroundColor: "var(--color-rose-cta)" }
                 : isAmethyst
-                ? { backgroundColor: "#F97316" }
+                ? { backgroundColor: "transparent", color: "#ffffff" }
                 : undefined
             }
           >
@@ -134,10 +141,10 @@ export function Nav({ theme = "light" }: NavProps) {
             size="sm"
             className={
               isForestLight
-                ? "h-9 px-5 text-sm font-semibold rounded-lg transition-colors"
+                ? "h-10 px-6 text-[15px] font-semibold rounded-lg transition-colors"
                 : isDark
-                ? "h-9 px-5 text-sm font-semibold border border-white/30 hover:border-white/60 text-white hover:bg-white/10 hover:text-white rounded-lg"
-                : "h-9 px-5 text-sm font-semibold rounded-lg"
+                ? "h-10 px-6 text-[15px] font-semibold border border-white/30 hover:border-white/60 text-white hover:bg-white/10 hover:text-white rounded-lg"
+                : "h-10 px-6 text-[15px] font-semibold rounded-lg"
             }
             // Light-forest Sign In flips white→emerald with scroll, like the logo.
             style={isForestLight ? { color: onLightText } : undefined}

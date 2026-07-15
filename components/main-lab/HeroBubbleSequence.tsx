@@ -43,7 +43,7 @@ type Beat = {
 const BEATS: Beat[] = [
   {
     title: 'The full curriculum, covered',
-    text: 'Two complete year-level programs — Year 5–6 and Year 7–8 — every strand and content description, ready to teach.',
+    text: 'Two complete year-level programs, Year 5–6 and Year 7–8. Every strand and content description, ready to teach.',
     Icon: Library,
     tag: '2 year levels · every strand',
   },
@@ -55,7 +55,7 @@ const BEATS: Beat[] = [
   },
   {
     title: 'Taught live, together',
-    text: 'Interactive and collaborative by design — whole-class teaching you lead, not solo screen time.',
+    text: 'Interactive and collaborative by design: whole-class teaching you lead, not solo screen time.',
     Icon: Users,
     tag: 'Pedagogy-first',
   },

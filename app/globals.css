@@ -511,6 +511,48 @@
   animation: navFadeDown 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Nav CTA rotating gradient border ──────────────────────────────────────────
+   The primary "Join the pilot" button wears the same ember→violet gradient
+   border as the world cards, but the gradient continuously cycles around the
+   button's perimeter so it keeps drawing the eye as the user scrolls. Built
+   with the cards' double-background trick (solid fill on padding-box, gradient
+   on border-box) — swapping the card's static 135deg linear for a conic whose
+   start angle animates a full turn. The conic starts and ends on the same ember
+   stop so the loop is seamless. @property makes --nav-cta-angle animatable (a
+   plain custom property can't be tweened). The global reduced-motion rule at
+   the top freezes the spin for those who opt out. */
+@property --nav-cta-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes navCtaSpin {
+  to { --nav-cta-angle: 360deg; }
+}
+.nav-cta-ring {
+  position: relative;
+  background-color: transparent !important; /* ghost interior — beats bg-primary */
+}
+/* The gradient stroke lives on a ::before so the button's own text stays
+   unmasked. The conic fills the pseudo-element; a two-layer mask (content-box
+   XOR border-box) punches out everything but the 3px padding ring, leaving a
+   crisp gradient edge over a transparent centre. */
+.nav-cta-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--nav-cta-angle), #F97316, #7B4BFF, #F97316);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  pointer-events: none;
+  animation: navCtaSpin 3s linear infinite;
+}
+
 /* 2 · CTA arrow slide ───────────────────────────────────────────────────────
    The icon child carries .arrow-icon; the link carries [data-arrow].
    Icon shoots 8 px right on hover with a fast spring ease, snaps back on leave. */
