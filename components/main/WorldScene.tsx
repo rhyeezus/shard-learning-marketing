@@ -113,7 +113,7 @@ export function WorldScene({ children }: { children: ReactNode }) {
             // at the top-left corner), then grows to match the headline's
             // rendered height so both elements sit cleanly once the animation lands.
             const heroParagraph = root.current?.querySelector<HTMLElement>('[data-hero-p]');
-            if (heroParagraph) {
+            if (heroParagraph && headline) {
               const targetPad = headline.getBoundingClientRect().height + 16;
               gsap.fromTo(
                 heroParagraph,
