@@ -74,50 +74,10 @@ export function WorldScene({ children }: { children: ReactNode }) {
             onEnterBack: popIn,
           });
 
-          // ── Hero headline — word-by-word rise ──
-          // Store original text once so we can re-split correctly after Fast Refresh.
-          // Without this, GSAP cleanup reverts word spans to opacity:0 and the
-          // data-split guard prevents re-animation, leaving the headline invisible.
-          const headline = root.current?.querySelector<HTMLElement>('[data-words]');
-          if (headline) {
-            if (!headline.dataset.original) {
-              headline.dataset.original = (headline.textContent || '').trim();
-            }
-            headline.innerHTML = '';
-            // Reveal h1 shell immediately — word spans provide the visual masking
-            // via overflow:hidden + yPercent:115 start. The CSS [data-words]{opacity:0}
-            // hides the h1 until JS runs; this sets it back to 1 before words animate in.
-            gsap.set(headline, { opacity: 1 });
-            const words = headline.dataset.original.split(/\s+/);
-            words.forEach((w, i) => {
-              const outer = document.createElement('span');
-              outer.style.display = 'inline-block';
-              outer.style.overflow = 'hidden';
-              outer.style.verticalAlign = 'top';
-              const inner = document.createElement('span');
-              inner.style.display = 'inline-block';
-              inner.textContent = w;
-              outer.appendChild(inner);
-              headline.appendChild(outer);
-              if (i < words.length - 1) headline.appendChild(document.createTextNode(' '));
-              gsap.fromTo(
-                inner,
-                { yPercent: 115, opacity: 0 },
-                { yPercent: 0, opacity: 1, duration: 0.9, ease: 'power4.out', delay: 0.2 + i * 0.05 }
-              );
-            });
-          }
-
-            // Eyebrow — a simple fade-up just ahead of the headline words, so
-            // the entrance emphasis stays on the headline itself.
-            const eyebrow = root.current?.querySelector<HTMLElement>('[data-hero-eyebrow]');
-            if (eyebrow) {
-              gsap.fromTo(
-                eyebrow,
-                { opacity: 0, y: 12 },
-                { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', delay: 0.05 }
-              );
-            }
+          // Hero headline + eyebrow entrances are CSS-driven (.hero-rise in
+          // WorldPage / globals.css) — CSS animations are immune to the
+          // useGSAP revert / Strict-Mode / rAF-timing issues that repeatedly
+          // left the JS-driven versions stuck invisible.
 
           // ── Scrubbed parallax depth layers (desktop) ──
           if (desktop) {
@@ -231,6 +191,17 @@ export function WorldScene({ children }: { children: ReactNode }) {
         // reveal) only runs in the motion branch, so reveal it here too or the
         // headline stays invisible for reduced-motion users.
         gsap.set('[data-words]', { opacity: 1 });
+      });
+
+      // ── Mobile branch: the motion animations above are desktop-gated
+      //    (min-width:768), but the CSS still hides .reveal / [data-words] /
+      //    [data-bubble] under (prefers-reduced-motion:no-preference) at ANY
+      //    width. So on a phone with motion enabled nothing un-hides them —
+      //    most visibly the [data-words] headline. Reveal them statically here.
+      mm.add('(max-width: 767px)', () => {
+        gsap.set('.reveal', { opacity: 1, y: 0 });
+        gsap.set('[data-words]', { opacity: 1 });
+        gsap.set('[data-bubble]', { opacity: 1, y: 0, scale: 1 });
       });
     },
     { scope: root }

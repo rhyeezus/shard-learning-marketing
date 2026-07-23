@@ -370,16 +370,22 @@
 
 .world-glow { animation: glow-pulse 6s ease-in-out infinite; }
 
-/* Scroll-reveal targets start hidden ONLY when motion is allowed and JS will
-   run to reveal them. Reduced-motion users (and the no-JS fallback handled in
-   WorldScene) keep content fully visible. */
-@media (prefers-reduced-motion: no-preference) {
+/* Scroll-reveal targets start hidden ONLY when motion is allowed AND the
+   reveal will actually run — the WorldScene reveal/word-split animations are
+   desktop-gated (min-width:768), so the CSS hide must be too. Otherwise a phone
+   with motion enabled hides the elements (most visibly the [data-words]
+   headline) but never runs the JS that reveals them. Mobile + reduced-motion +
+   no-JS all keep content fully visible. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
   .reveal {
     opacity: 0;
     transform: translateY(14px);
   }
-  /* Word-split headline hides until JS splits + animates it (prevents flash). */
-  [data-words] { opacity: 0; }
+  /* NOTE: [data-words] (the hero headline) is deliberately NOT masked here.
+     useGSAP runs in a layout effect and sets its start state before paint, so
+     there's no flash — and crucially, if GSAP reverts/fails (Strict Mode
+     double-invoke, Fast Refresh), the headline falls back to fully visible
+     instead of stuck invisible behind a CSS mask. */
   /* Offering speech-bubbles start hidden + small; GSAP pops them in on scroll.
      Selector only matches the /main landing — other variants have no bubbles. */
   [data-bubble] { opacity: 0; transform: translateY(20px) scale(0.94); }
@@ -609,4 +615,16 @@
   background: var(--connector-color, rgba(255,255,255,0.5));
   opacity: 0.85;
   box-shadow: 0 0 8px 1px var(--connector-color, rgba(255,255,255,0.3));
+}
+
+/* Hero headline + eyebrow entrance — CSS-driven so it can never get stuck
+   invisible (unlike the JS/gsap version, which fought useGSAP revert / Strict
+   Mode / rAF timing). Motion-safe: reduced-motion users get it fully visible. */
+@keyframes heroRise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-rise    { opacity: 0; animation: heroRise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both; }
+  .hero-rise-sm { opacity: 0; animation: heroRise 0.7s ease-out 0.05s both; }
 }

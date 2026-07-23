@@ -1,13 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ChevronRight, Radio, ClipboardList, Activity } from 'lucide-react';
 import { Nav } from './Nav';
 import { WorldScene } from './WorldScene';
-import { useResponsiveVideo } from './useResponsiveVideo';
-import { TrustBar } from './TrustBar';
 import { HeroBubbleSequence } from './HeroBubbleSequence';
 import { PedagogyExplainer } from './PedagogyExplainer';
 import type { WorldTheme } from './theme';
@@ -98,28 +96,6 @@ function Eyebrow({ children, color }: { children: React.ReactNode; color: string
 }
 
 export function WorldPage({ t }: { t: WorldTheme }) {
-  const { src: heroVideoSrc } = useResponsiveVideo(t);
-
-  // The sticky video's release-to-offscreen distance is its box's pinned TOP
-  // position + the box's own height (that's exactly how far it has to travel
-  // to fully leave the viewport once unpinned) — so the hero-exit spacer
-  // below is sized to match, instead of a flat 100svh guess. A flat guess
-  // forces the spacer to cover the OLD (near-full-viewport) wrapper height
-  // regardless of the video's real box, which made the exit feel long/empty.
-  //
-  // Because the video is now vertically CENTRED in the fold (see the media
-  // wrapper's min-h + items-center below), its pinned top isn't a constant
-  // 104px — it's 104 + half the leftover fold space above the box. We derive
-  // it from the live viewport + box height so the exit stays perfectly synced
-  // to where the box actually sits, at any window size.
-  //
-  // HERO_TOP_OFFSET (104px = the 64px fixed nav height + 40px of breathing
-  // room below it) must match the `pt-`/`top-`/`min-h-` values used on the
-  // section, headline block and media wrapper further down — keep all in sync.
-  const HERO_TOP_OFFSET = 104;
-  const mediaBoxRef = useRef<HTMLDivElement>(null);
-  const heroExitSpacerRef = useRef<HTMLDivElement>(null);
-
   // Anchor scroll-driven hero animations to the section start on load. The
   // browser's default scroll restoration re-opens a reloaded page at its
   // previous scroll offset; with the hero's scrubbed reveal/exit animations
@@ -148,57 +124,6 @@ export function WorldPage({ t }: { t: WorldTheme }) {
       document.documentElement.style.backgroundColor = prevHtml;
     };
   }, [t.footer]);
-
-  useEffect(() => {
-    const mediaBox = mediaBoxRef.current;
-    const spacer = heroExitSpacerRef.current;
-    if (!mediaBox || !spacer) return;
-
-    // Size the spacer so the sticky video RELEASES exactly when the last
-    // hero copy beat has fully scrolled off the top of the viewport — copy
-    // out first, then the video slides away. Derived from the live geometry
-    // rather than a formula so it holds regardless of the video's centred
-    // height, the copy's length, or the viewport:
-    //
-    //   a sticky element of height H, offset T, inside a container of height
-    //   C, releases after (C − H) of scroll. We want that release point to
-    //   equal the page-Y at which the last beat's bottom edge reaches the
-    //   viewport top. Solving for the container (= this column, via
-    //   md:items-stretch) gives the spacer height below.
-    const sync = () => {
-      const wrapper = mediaBox.parentElement; // [data-hero-media] — the sticky el
-      const contentCol = spacer.parentElement; // [data-hero-content] — the container
-      const heroBeats = contentCol?.querySelectorAll('[data-beat]');
-      if (!wrapper || !contentCol || !heroBeats?.length) return;
-      const lastBeat = heroBeats[heroBeats.length - 1];
-
-      // Zero the spacer first so the column measures at its true content
-      // height (A) — everything above the spacer, which is invariant to it.
-      spacer.style.height = '0px';
-      const A = contentCol.getBoundingClientRect().height;
-      const lastBeatBottomPageY = lastBeat.getBoundingClientRect().bottom + window.scrollY;
-
-      // Reserve only a SHORT settle after the last beat — then section 2's cover
-      // panel (#pedagogy: z-10 with a -mt overlap) slides up OVER the still-pinned
-      // video. We used to reserve a full video-height so the video slid entirely
-      // away first, which left ~1 viewport of empty scroll (just the pinned video
-      // in a void) before section 2. A fraction-of-viewport settle removes that
-      // dead gap while still giving the last beat room to be read.
-      const settle = 0;
-      const needed = lastBeatBottomPageY + settle - A;
-      spacer.style.height = `${Math.max(0, needed)}px`;
-      ScrollTrigger.refresh();
-    };
-
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(mediaBox);
-    window.addEventListener('resize', sync);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', sync);
-    };
-  }, []);
 
   // Per-world chip styling: lava = etched metal; forest dark = glowing in wood;
   // forest light = a soft mint-tinted chip with deeper-teal text on white.
@@ -253,102 +178,89 @@ export function WorldPage({ t }: { t: WorldTheme }) {
             Putting the negative margin HERE (not on section 2) keeps section 2's
             box clean so its sticky heading pins reliably. */}
         <section id="hero" className="relative pt-[104px] mb-[-20vh]" style={{ backgroundColor: t.heroBase }}>
-          <Container className="relative z-10">
-            <div className="grid md:grid-cols-[1fr_1.2fr] gap-8 lg:gap-14 md:items-stretch">
-              {/* ── LEFT · content & copy — scrolls past the sticky video ── */}
-              <div data-hero-content className="order-last md:order-first flex flex-col pb-[clamp(3rem,6vw,5rem)]">
-                {/* Headline block — reserves the fold (one viewport minus the
-                    104px nav clearance) so the offering cards don't begin until
-                    a full viewport past it, and centres its copy vertically
-                    within that fold. The sticky video is centred in the same
-                    fold (see the media wrapper below), so copy and video share
-                    a vertical centre line. */}
-                <div className="flex flex-col md:justify-center md:min-h-[calc(100svh-104px)]">
-                  <div className="w-full">
-                    {/* Eyebrow — normal flow (was absolutely positioned): now a
-                        simple fade-up on load, so the word-by-word rise can move
-                        to the headline where the entrance emphasis belongs. */}
-                    <p data-hero-eyebrow className="font-semibold uppercase mb-4" style={{ fontSize: 'clamp(0.7rem, 1vw, 0.8rem)', letterSpacing: '0.14em', lineHeight: 1.4, color: t.heroTextMuted }}>
-                      Years 5–8 · Australian Curriculum
-                    </p>
-                    {/* Headline — carries [data-words]: WorldScene splits it and
-                        rises it word-by-word on load (the marquee moment). The
-                        global [data-words]{opacity:0} masks it until JS runs. */}
-                    <h1 data-words className="font-bold mb-4" style={{ fontSize: 'clamp(1.75rem, 3.2vw, 3rem)', lineHeight: 1.1, color: t.heroText }}>
-                      The interactive platform for teaching Digital Technologies.
-                    </h1>
-                    <p className="font-medium mb-9" style={{ fontSize: 'clamp(1rem, 1.6vw, 1.25rem)', lineHeight: 1.45, color: t.heroTextStrong }}>
-                      Built by the people who wrote the curriculum. Whole-class lessons you lead live, not solo screen time.
-                    </p>
-                    <TrustBar t={t} />
-                    <div className="flex gap-4 flex-wrap reveal">
-                      <a href="#schools" data-arrow className="inline-flex items-center gap-2 font-bold rounded-lg shadow-lg transition-colors hover:brightness-110"
-                        style={{ padding: 'clamp(10px,1vw,14px) clamp(18px,1.8vw,28px)', fontSize: 'clamp(13px, 1.04vw, 16px)', backgroundColor: t.cta, color: t.text.onAccent }}>
-                        Join the pilot <ChevronRight size={16} className="arrow-icon" />
-                      </a>
-                      <a href="#platform" className="inline-flex items-center font-semibold rounded-lg border transition-colors hover:brightness-110"
-                        style={{ padding: 'clamp(10px,1vw,14px) clamp(18px,1.8vw,28px)', fontSize: 'clamp(13px, 1.04vw, 16px)', color: t.heroText, borderColor: t.heroOutline, backgroundColor: t.heroOutlineFill }}>
-                        See the platform
-                      </a>
-                    </div>
+          {/* ── FOLD · full-bleed cinematic background + overlaid copy + frosted authority band ── */}
+          <div className="relative flex flex-col" style={{ minHeight: 'calc(100svh - 104px)' }}>
+            {/* Video stage — fills the space ABOVE the band, so the 16:9 video
+                sits centred and fully visible here and the band no longer clips
+                its bottom. */}
+            <div className="relative flex-1 overflow-hidden">
+              {/* Blurred, darkened COVER fills the stage so there are no hard
+                  letterbox bars on non-16:9 windows... */}
+              <video aria-hidden autoPlay loop muted playsInline
+                className="absolute inset-0 w-full h-full object-cover pointer-events-none scale-110"
+                style={{ filter: 'blur(30px) brightness(0.5) saturate(1.1)' }}>
+                <source src="/video/cinematic-bg.webm" type="video/webm" />
+                <source src="/video/cinematic-bg.mp4" type="video/mp4" />
+              </video>
+              {/* ...and a sharp CONTAINED copy shows the full 16:9 frame uncropped,
+                  centred in the stage — nothing cut. */}
+              <video aria-hidden autoPlay loop muted playsInline
+                className="absolute inset-0 w-full h-full object-contain pointer-events-none">
+                <source src="/video/cinematic-bg.webm" type="video/webm" />
+                <source src="/video/cinematic-bg.mp4" type="video/mp4" />
+              </video>
+              {/* Scrim keeps the overlaid copy legible. Desktop: left-to-right
+                  (copy is left-aligned). Mobile: top-down (copy stacks up top on
+                  a narrow screen), so the upper area darkens and the video shows
+                  through lower. */}
+              <div className="absolute inset-0 pointer-events-none hidden md:block"
+                style={{ background: `linear-gradient(90deg, ${t.heroBase}f2 0%, ${t.heroBase}cc 30%, ${t.heroBase}44 58%, transparent 82%)` }} />
+              <div className="absolute inset-0 pointer-events-none md:hidden"
+                style={{ background: `linear-gradient(180deg, ${t.heroBase} 0%, ${t.heroBase}f0 42%, ${t.heroBase}88 58%, transparent 80%)` }} />
+
+              <Container className="relative z-10 h-full flex flex-col justify-center">
+                {/* data-hero-content: faded by WorldScene on the section-2 handoff. */}
+                <div data-hero-content className="max-w-xl">
+                  <p data-hero-eyebrow className="hero-rise-sm font-semibold uppercase mb-4" style={{ fontSize: 'clamp(0.7rem, 1vw, 0.8rem)', letterSpacing: '0.14em', lineHeight: 1.4, color: t.heroTextMuted }}>
+                    Years 5–8 · Australian Curriculum
+                  </p>
+                  {/* Headline carries [data-words] — WorldScene rises it word-by-word on load. */}
+                  <h1 data-words className="hero-rise font-bold mb-4" style={{ fontSize: 'clamp(1.9rem, 3.6vw, 3.3rem)', lineHeight: 1.06, color: t.heroText }}>
+                    The interactive platform for teaching Digital Technologies.
+                  </h1>
+                  <p className="font-medium mb-7" style={{ fontSize: 'clamp(1rem, 1.6vw, 1.3rem)', lineHeight: 1.45, color: t.heroTextStrong }}>
+                    Built by the people who wrote the curriculum. Whole-class lessons you lead live, not solo screen time.
+                  </p>
+                  <div className="flex gap-4 flex-wrap reveal">
+                    <a href="#schools" data-arrow className="inline-flex items-center gap-2 font-bold rounded-lg shadow-lg transition-colors hover:brightness-110"
+                      style={{ padding: 'clamp(10px,1vw,14px) clamp(18px,1.8vw,28px)', fontSize: 'clamp(13px, 1.04vw, 16px)', backgroundColor: t.cta, color: t.text.onAccent }}>
+                      Join the pilot <ChevronRight size={16} className="arrow-icon" />
+                    </a>
+                    <a href="#platform" className="inline-flex items-center font-semibold rounded-lg border transition-colors hover:brightness-110"
+                      style={{ padding: 'clamp(10px,1vw,14px) clamp(18px,1.8vw,28px)', fontSize: 'clamp(13px, 1.04vw, 16px)', color: t.heroText, borderColor: t.heroOutline, backgroundColor: t.heroOutlineFill }}>
+                      See the platform
+                    </a>
                   </div>
                 </div>
-
-                {/* Offering cards + images — scroll up the left column one-by-one
-                    (via [data-bubble]) while the video stays pinned to the right. */}
-                <HeroBubbleSequence t={t} layout="stack" />
-
-                {/* Spacer — reserves exactly enough extra scroll (synced via JS
-                    to the video's own rendered height, see the effect above)
-                    for the sticky video's unpin-and-slide-away cycle to
-                    happen entirely AFTER this column's content has fully
-                    cleared the screen. Without it, the video starts releasing
-                    as soon as the grid cell runs out of room, and since the
-                    cell is height-matched to this column (md:items-stretch
-                    below), that point lands well before the last offering
-                    card clears the screen — the video visibly slides away
-                    while copy is still scrolling by. Sized to the video's
-                    real box (not a flat 100svh guess) so this doesn't linger
-                    longer than the exit actually needs. Desktop/tablet only;
-                    mobile isn't sticky. */}
-                <div ref={heroExitSpacerRef} aria-hidden className="hidden md:block" />
-              </div>
-
-              {/* ── RIGHT · sticky media — the grid cell stretches to the full row
-                  height (as tall as the left column, now padded by the spacer
-                  above), and this inner div pins at top-[104px] within it, so
-                  the video stays put until ALL of section 1's left-column
-                  content — offering cards AND the spacer — has scrolled past. ── */}
-              <div className="order-first md:order-last">
-                <div data-hero-media className="md:sticky md:top-[104px] md:min-h-[calc(100svh-104px)] flex items-center">
-                <div
-                  ref={mediaBoxRef}
-                  className="relative w-full overflow-hidden rounded-3xl"
-                  style={{ aspectRatio: '4 / 3' }}
-                >
-                  <video
-                    key={heroVideoSrc}
-                    aria-hidden
-                    className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                  >
-                    {/* Alpha video → real transparency so the ambient embers
-                        show through behind the characters. WebM (VP9+alpha) for
-                        Chrome/Firefox; HEVC+alpha (hvc1) for Safari; flattened
-                        H.264 MP4 (opaque, matches heroBase) as the final
-                        fallback. Order matters — each browser picks the first it
-                        can play, so the two transparent sources come first. */}
-                    <source src={heroVideoSrc.replace(/\.mp4$/, '.webm')} type="video/webm" />
-                    <source src={heroVideoSrc.replace(/\.mp4$/, '-alpha.mp4')} type='video/mp4; codecs="hvc1"' />
-                    <source src={heroVideoSrc} type="video/mp4" />
-                  </video>
-                </div>
-                </div>
-              </div>
+              </Container>
             </div>
+
+            {/* Frosted authority band — in normal flow at the bottom of the fold
+                (no longer overlapping the video, so it can't clip it). */}
+            <div className="relative z-10 border-t"
+              style={{ borderColor: 'rgba(255,255,255,0.14)', background: 'rgba(8,4,16,0.55)', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)' }}>
+              <Container className="py-7">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                  {[
+                    ['Yrs 5–8', 'Two full programs'],
+                    ['Every strand', 'Data, algorithms, programming'],
+                    ['Live', 'Whole-class, teacher-led'],
+                    ['ST4S', 'Safe, no student data'],
+                  ].map(([v, k], i) => (
+                    <div key={v} className={i > 0 ? 'md:pl-6 md:border-l' : ''} style={i > 0 ? { borderColor: 'rgba(255,255,255,0.14)' } : undefined}>
+                      <p className="font-bold mb-0.5" style={{ fontSize: 'clamp(1.1rem, 1.8vw, 1.5rem)', color: t.lightCore }}>{v}</p>
+                      <p className="text-sm" style={{ color: t.heroTextMuted }}>{k}</p>
+                    </div>
+                  ))}
+                </div>
+              </Container>
+            </div>
+          </div>
+
+          {/* Offering value props — beneath the fold as a clean 3-up grid (the old
+              sticky-scroll pacing no longer applies with the cinematic bg). */}
+          <Container className="pt-[clamp(4rem,9vw,8rem)]">
+            <HeroBubbleSequence t={t} layout="alternating" />
           </Container>
 
         </section>
