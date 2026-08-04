@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { Library, ListChecks, Users, type LucideIcon } from 'lucide-react';
+import { Award, Layers, Library, ListChecks, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
 import type { WorldTheme } from './theme';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -45,7 +45,13 @@ const BEATS: Beat[] = [
     title: 'The full curriculum, covered',
     text: 'Two complete year-level programs, Year 5–6 and Year 7–8. Every strand and content description, ready to teach.',
     Icon: Library,
-    tag: '2 year levels · every strand',
+    tag: 'Two full programs',
+  },
+  {
+    title: 'Every strand, in depth',
+    text: 'Data and information, digital systems, algorithms and programming — the whole subject, not just a coding club.',
+    Icon: Layers,
+    tag: 'Data · systems · programming',
   },
   {
     title: 'Your sequence, your pacing',
@@ -58,6 +64,18 @@ const BEATS: Beat[] = [
     text: 'Interactive and collaborative by design: whole-class teaching you lead, not solo screen time.',
     Icon: Users,
     tag: 'Pedagogy-first',
+  },
+  {
+    title: 'Written by the authors',
+    text: 'Built by the team behind the curriculum itself — the guidance comes straight from the source.',
+    Icon: Award,
+    tag: 'From the source',
+  },
+  {
+    title: 'Safe by design',
+    text: 'Students join with no accounts and no personal data collected — privacy handled out of the box.',
+    Icon: ShieldCheck,
+    tag: 'No student data',
   },
 ];
 
@@ -116,18 +134,18 @@ export function HeroBubbleSequence({ t, layout = 'alternating' }: { t: WorldThem
   return (
     <div ref={root} className={stack ? 'flex flex-col gap-40 sm:gap-56' : 'grid sm:grid-cols-3 gap-12'}>
       {BEATS.map((beat, i) => (
-        <div key={i} data-beat className="flex flex-col" style={{ willChange: 'opacity, transform' }}>
+        <div key={i} data-beat className="flex flex-col h-full" style={{ willChange: 'opacity, transform' }}>
           {/* Bare icon — no chip or border; pops in per beat (see GSAP above).
               Keeps data-character so final art can swap in later. */}
           <beat.Icon
             data-beat-icon
             data-character
-            className="size-8 mb-4 shrink-0"
-            style={{ color: t.lightCore, filter: `drop-shadow(0 0 10px ${t.light}66)` }}
+            className="size-6 mb-3 shrink-0"
+            style={{ color: t.lightCore, filter: `drop-shadow(0 0 8px ${t.light}66)` }}
           />
 
-          {/* Title — large, the editorial hook. */}
-          <h3 className="font-bold leading-[1.1] mb-4" style={{ fontSize: 'clamp(1.45rem, 2.1vw, 1.95rem)', color: t.heroText }}>
+          {/* Title — the editorial hook. */}
+          <h3 className="font-bold leading-[1.2] mb-2.5" style={{ fontSize: 'clamp(1.05rem, 1.3vw, 1.2rem)', color: t.heroText }}>
             {beat.title}
           </h3>
 
@@ -135,27 +153,24 @@ export function HeroBubbleSequence({ t, layout = 'alternating' }: { t: WorldThem
           <span
             data-beat-rule
             aria-hidden
-            className="block h-px w-full max-w-lg rounded-full mb-5"
+            className="block h-px w-full max-w-lg rounded-full mb-3.5"
             style={{ background: `linear-gradient(90deg, ${t.light}, ${t.light}00)` }}
           />
 
-          {/* Supporting line — sized up so it carries the message on its own. */}
-          <p className="font-medium leading-relaxed max-w-lg" style={{ fontSize: 'clamp(1.15rem, 1.65vw, 1.4rem)', color: t.heroText }}>
+          {/* Supporting line. */}
+          <p className="leading-relaxed max-w-lg" style={{ fontSize: 'clamp(0.85rem, 1vw, 0.95rem)', color: t.heroTextStrong }}>
             {beat.text}
           </p>
 
           {/* Selling-point badge — a soft neutral chip (translucent fill +
-              hairline border) with a leading amber accent bar. The chip
-              separates it from the white body copy so it stands out, while
-              staying quiet enough to read as supporting; the bar is the one
-              spark of colour. */}
-          <div className="mt-7">
+              hairline border) with a leading amber accent bar. */}
+          <div className="mt-auto pt-5">
             <span
-              className="inline-flex items-center gap-3 rounded-lg py-2.5 pl-4 pr-5"
+              className="inline-flex items-center gap-2 rounded-md py-1.5 pl-2.5 pr-3"
               style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)' }}
             >
-              <span aria-hidden className="rounded-full shrink-0" style={{ width: '4px', height: '1.15em', backgroundColor: t.lightCore }} />
-              <span className="text-[15px] font-semibold tracking-[0.06em] uppercase" style={{ color: t.heroText }}>
+              <span aria-hidden className="rounded-full shrink-0" style={{ width: '3px', height: '1.05em', backgroundColor: t.lightCore }} />
+              <span className="text-[11px] font-semibold tracking-[0.05em] uppercase" style={{ color: t.heroText }}>
                 {beat.tag}
               </span>
             </span>

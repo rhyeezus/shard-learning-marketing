@@ -177,44 +177,40 @@ export function WorldPage({ t }: { t: WorldTheme }) {
         {/* -mb pulls section 2 up over the hero's exit tail to close the gap.
             Putting the negative margin HERE (not on section 2) keeps section 2's
             box clean so its sticky heading pins reliably. */}
-        <section id="hero" className="relative pt-[104px] mb-[-20vh]" style={{ backgroundColor: t.heroBase }}>
-          {/* ── FOLD · full-bleed cinematic background + overlaid copy + frosted authority band ── */}
-          <div className="relative flex flex-col" style={{ minHeight: 'calc(100svh - 104px)' }}>
-            {/* Video stage — fills the space ABOVE the band, so the 16:9 video
-                sits centred and fully visible here and the band no longer clips
-                its bottom. */}
-            <div className="relative flex-1 overflow-hidden">
-              {/* Blurred, darkened COVER fills the stage so there are no hard
-                  letterbox bars on non-16:9 windows... */}
-              <video aria-hidden autoPlay loop muted playsInline
-                className="absolute inset-0 w-full h-full object-cover pointer-events-none scale-110"
-                style={{ filter: 'blur(30px) brightness(0.5) saturate(1.1)' }}>
-                <source src="/video/cinematic-bg.webm" type="video/webm" />
-                <source src="/video/cinematic-bg.mp4" type="video/mp4" />
-              </video>
-              {/* ...and a sharp CONTAINED copy shows the full 16:9 frame uncropped,
-                  centred in the stage — nothing cut. */}
-              <video aria-hidden autoPlay loop muted playsInline
-                className="absolute inset-0 w-full h-full object-contain pointer-events-none">
-                <source src="/video/cinematic-bg.webm" type="video/webm" />
-                <source src="/video/cinematic-bg.mp4" type="video/mp4" />
-              </video>
-              {/* Scrim keeps the overlaid copy legible. Desktop: left-to-right
-                  (copy is left-aligned). Mobile: top-down (copy stacks up top on
-                  a narrow screen), so the upper area darkens and the video shows
-                  through lower. */}
-              <div className="absolute inset-0 pointer-events-none hidden md:block"
-                style={{ background: `linear-gradient(90deg, ${t.heroBase}f2 0%, ${t.heroBase}cc 30%, ${t.heroBase}44 58%, transparent 82%)` }} />
-              <div className="absolute inset-0 pointer-events-none md:hidden"
-                style={{ background: `linear-gradient(180deg, ${t.heroBase} 0%, ${t.heroBase}f0 42%, ${t.heroBase}88 58%, transparent 80%)` }} />
+        <section id="hero" className="relative pt-[104px]" style={{ backgroundColor: t.heroBase }}>
+          {/* ── FOLD · full-bleed video with the copy centred over it. The
+              video fills the WHOLE fold; a bottom gradient then dissolves it
+              seamlessly into the page-body colour (no hard edge), and the
+              authority stats sit in that fade — so nothing opaque clips the
+              video and the whole scene stays visible. ── */}
+          <div className="relative flex flex-col overflow-hidden" style={{ minHeight: 'calc(100svh - 104px)' }}>
+            {/* Full-bleed cover — scenic 16:9 loop, slightly zoomed and biased to
+                the lower scene so it fills the frame rather than leaving a tall
+                band of empty sky above the copy. */}
+            <video aria-hidden autoPlay loop muted playsInline
+              className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+              style={{ objectPosition: 'center 58%', transform: 'scale(1.12)' }}>
+              <source src="/video/cinematic-bg.webm" type="video/webm" />
+              <source src="/video/cinematic-bg.mp4" type="video/mp4" />
+            </video>
+            {/* Copy-legibility scrim. Desktop: left-to-right; mobile: top-down. */}
+            <div className="absolute inset-0 pointer-events-none hidden md:block"
+              style={{ background: `linear-gradient(90deg, ${t.heroBase}e6 0%, ${t.heroBase}99 26%, ${t.heroBase}33 48%, transparent 70%)` }} />
+            <div className="absolute inset-0 pointer-events-none md:hidden"
+              style={{ background: `linear-gradient(180deg, ${t.heroBase}f2 0%, ${t.heroBase}cc 46%, ${t.heroBase}40 68%, transparent 84%)` }} />
+            {/* Bottom fade — dissolves the video into the page body so the hero
+                has no hard edge, and darkly backs the stats sitting over it. */}
+            <div className="absolute inset-x-0 bottom-0 pointer-events-none h-[54%] md:h-[42%]"
+              style={{ background: `linear-gradient(180deg, transparent 0%, ${t.heroBase}66 44%, ${t.heroBase}ed 80%, ${t.heroBase} 100%)` }} />
 
-              <Container className="relative z-10 h-full flex flex-col justify-center">
-                {/* data-hero-content: faded by WorldScene on the section-2 handoff. */}
+            {/* Copy — centred in the space ABOVE the stats (via flex-1), so it
+                sits higher and reads balanced, not centred in the whole fold. */}
+            <div className="relative z-10 flex-1 flex items-center">
+              <Container>
                 <div data-hero-content className="max-w-xl">
                   <p data-hero-eyebrow className="hero-rise-sm font-semibold uppercase mb-4" style={{ fontSize: 'clamp(0.7rem, 1vw, 0.8rem)', letterSpacing: '0.14em', lineHeight: 1.4, color: t.heroTextMuted }}>
                     Years 5–8 · Australian Curriculum
                   </p>
-                  {/* Headline carries [data-words] — WorldScene rises it word-by-word on load. */}
                   <h1 data-words className="hero-rise font-bold mb-4" style={{ fontSize: 'clamp(1.9rem, 3.6vw, 3.3rem)', lineHeight: 1.06, color: t.heroText }}>
                     The interactive platform for teaching Digital Technologies.
                   </h1>
@@ -234,32 +230,11 @@ export function WorldPage({ t }: { t: WorldTheme }) {
                 </div>
               </Container>
             </div>
-
-            {/* Frosted authority band — in normal flow at the bottom of the fold
-                (no longer overlapping the video, so it can't clip it). */}
-            <div className="relative z-10 border-t"
-              style={{ borderColor: 'rgba(255,255,255,0.14)', background: 'rgba(8,4,16,0.55)', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)' }}>
-              <Container className="py-7">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                  {[
-                    ['Yrs 5–8', 'Two full programs'],
-                    ['Every strand', 'Data, algorithms, programming'],
-                    ['Live', 'Whole-class, teacher-led'],
-                    ['ST4S', 'Safe, no student data'],
-                  ].map(([v, k], i) => (
-                    <div key={v} className={i > 0 ? 'md:pl-6 md:border-l' : ''} style={i > 0 ? { borderColor: 'rgba(255,255,255,0.14)' } : undefined}>
-                      <p className="font-bold mb-0.5" style={{ fontSize: 'clamp(1.1rem, 1.8vw, 1.5rem)', color: t.lightCore }}>{v}</p>
-                      <p className="text-sm" style={{ color: t.heroTextMuted }}>{k}</p>
-                    </div>
-                  ))}
-                </div>
-              </Container>
-            </div>
           </div>
 
           {/* Offering value props — beneath the fold as a clean 3-up grid (the old
               sticky-scroll pacing no longer applies with the cinematic bg). */}
-          <Container className="pt-[clamp(4rem,9vw,8rem)]">
+          <Container className="py-[clamp(4rem,9vw,8rem)]">
             <HeroBubbleSequence t={t} layout="alternating" />
           </Container>
 

@@ -116,9 +116,12 @@ export function WorldScene({ children }: { children: ReactNode }) {
               if (heroMedia) gsap.to(heroMedia, { opacity: 0, ease: 'none', scrollTrigger: exitTrigger });
 
               if (coverPanel) {
+                // No downward offset — the hero no longer overlaps section 2
+                // (mb-[-20vh] removed), so an 8% start would just open a gap
+                // between the offering grid and the pedagogy panel.
                 gsap.fromTo(
                   coverPanel,
-                  { yPercent: 8 },
+                  { yPercent: 0 },
                   { yPercent: 0, ease: 'none', scrollTrigger: exitTrigger }
                 );
               }
